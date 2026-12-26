@@ -11,7 +11,22 @@
     ],
   },
   "files": [
-    { "kind": "folder", "path": "Orbit", "target-membership": [ "Orbit" ] },
+    {
+      "kind": "folder",
+      "path": "Orbit",
+      "target-membership": [
+        "Orbit",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "OrbitTests",
+          "inclusions": [
+            "Core/Domain/Models/Transaction.swift",
+            "Core/Domain/Models/TransactionCategory.swift",
+          ],
+        },
+      ],
+    },
     { "kind": "folder", "path": "OrbitTests", "target-membership": [ "OrbitTests" ] },
     { "kind": "folder", "path": "OrbitUITests", "target-membership": [ "OrbitUITests" ] },
     {

@@ -46,21 +46,39 @@ final class DashboardViewModel {
     /// Derived from the loaded transactions, so it can't get out of sync.
     var summary: FinancialSummary? {
         guard case .loaded(let transactions) = state else { return nil }
+
+        return inCurrentMonth(transactions)
+            .reduce(into: FinancialSummary()) { summary, transaction in
+                switch transaction.kind {
+                case .income: summary.income += transaction.amount
+                case .expense: summary.expenses += transaction.amount
+                }
+            }
+    }
+
+    var recentTransactions: [Transaction] {
+        guard case .loaded(let transactions) = state else { return [] }
+
+        let newestFirst = inCurrentMonth(transactions).sorted {
+            // The ID breaks ties, so equal dates keep a consistent order
+            if $0.date == $1.date { return $0.id.uuidString < $1.id.uuidString }
+            return $0.date > $1.date
+        }
+        return Array(newestFirst.prefix(Self.recentLimit))
+    }
+
+    private static let recentLimit = 4
+
+    /// One filter for the summary and the list.
+    private func inCurrentMonth(_ transactions: [Transaction]) -> [Transaction] {
         let today = now()
 
-        return transactions.reduce(into: FinancialSummary()) { summary, transaction in
-            guard transaction.currency == currency,
-                  calendar.isDate(transaction.date, equalTo: today, toGranularity: .month)
-            else { return }
-
-            switch transaction.kind {
-            case .income: summary.income += transaction.amount
-            case .expense: summary.expenses += transaction.amount
-            }
+        return transactions.filter {
+            $0.currency == currency
+                && calendar.isDate($0.date, equalTo: today, toGranularity: .month)
         }
     }
 
-    
     func load() async {
         // Only starts from idle or retry after a failure
         switch state {

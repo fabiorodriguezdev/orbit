@@ -81,6 +81,7 @@ private struct SummaryAmount: View {
                 .foregroundStyle(Color.orbitTextSecondary)
             Text(amount, format: .currency(code: currency))
                 .font(.title3.weight(.semibold))
+                .monospacedDigit()
                 .foregroundStyle(color)
         }
         .accessibilityElement(children: .combine)

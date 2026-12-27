@@ -11,6 +11,7 @@ struct DashboardView: View {
     @State private var viewModel: DashboardViewModel
 
     private enum Layout {
+        static let sectionSpacing: CGFloat = 32
         static let contentSpacing: CGFloat = 16
         static let horizontalPadding: CGFloat = 20
         static let verticalPadding: CGFloat = 8
@@ -38,20 +39,22 @@ struct DashboardView: View {
         case .idle, .loading:
             ProgressView()
 
-        case .loaded(let transactions):
-            if transactions.isEmpty {
-                ContentUnavailableView("No transactions", systemImage: "tray")
-            } else if let summary = viewModel.summary {
+        case .loaded:
+            if let summary = viewModel.summary {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: Layout.contentSpacing) {
-                        Text(viewModel.period, format: .dateTime.month(.wide).year())
-                            .font(.subheadline)
-                            .foregroundStyle(Color.orbitTextSecondary)
+                    VStack(alignment: .leading, spacing: Layout.sectionSpacing) {
+                        VStack(alignment: .leading, spacing: Layout.contentSpacing) {
+                            Text(viewModel.period, format: .dateTime.month(.wide).year())
+                                .font(.subheadline)
+                                .foregroundStyle(Color.orbitTextSecondary)
 
-                        FinancialSummaryCard(income: summary.income,
-                                             expenses: summary.expenses,
-                                             netCashFlow: summary.netCashFlow,
-                                             currency: viewModel.currency)
+                            FinancialSummaryCard(income: summary.income,
+                                                 expenses: summary.expenses,
+                                                 netCashFlow: summary.netCashFlow,
+                                                 currency: viewModel.currency)
+                        }
+
+                        RecentTransactionsSection(transactions: viewModel.recentTransactions)
                     }
                     .padding(.horizontal, Layout.horizontalPadding)
                     .padding(.vertical, Layout.verticalPadding)

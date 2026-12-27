@@ -104,4 +104,47 @@ struct DashboardViewModelTests {
             return
         }
     }
+    
+    private func expense(_ merchant: String, on date: Date,
+                         currency: String = "EUR") throws -> Orbit.Transaction {
+        try Orbit.Transaction(amount: 10, currency: currency, merchant: merchant,
+                              date: date, category: .other,
+                              kind: .expense, status: .booked)
+    }
+
+    @Test func recentTransactionsAreNewestFirstAndLimitedToFour() async throws {
+        let transactions = try [2, 5, 1, 4, 3].map { day in
+            try expense("Day \(day)", on: date(2026, 12, day))
+        }
+        let viewModel = await loadedViewModel(
+            repository: StubTransactionRepository(transactions: transactions),
+            now: try date(2026, 12, 15))
+
+        #expect(viewModel.recentTransactions.map(\.merchant)
+                == ["Day 5", "Day 4", "Day 3", "Day 2"])
+    }
+
+    @Test func recentTransactionsUseMonthAndCurrencyFilter() async throws {
+        let today = try date(2026, 12, 15)
+        let transactions = try [
+            expense("Included", on: today),
+            expense("Last month", on: date(2026, 11, 30)),
+            expense("Dollars", on: today, currency: "USD")
+        ]
+        let viewModel = await loadedViewModel(
+            repository: StubTransactionRepository(transactions: transactions), now: today)
+
+        #expect(viewModel.recentTransactions.map(\.merchant) == ["Included"])
+        #expect(viewModel.summary?.expenses == 10)
+    }
+
+    @Test func emptyDataGivesNoRecentTransactions() async throws {
+        let viewModel = await loadedViewModel(
+            repository: StubTransactionRepository(transactions: []),
+            now: try date(2026, 12, 15))
+
+        #expect(viewModel.recentTransactions.isEmpty)
+    }
 }
+
+

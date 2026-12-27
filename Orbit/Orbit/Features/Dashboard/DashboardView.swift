@@ -10,6 +10,12 @@ import SwiftUI
 struct DashboardView: View {
     @State private var viewModel: DashboardViewModel
 
+    private enum Layout {
+        static let contentSpacing: CGFloat = 16
+        static let horizontalPadding: CGFloat = 20
+        static let verticalPadding: CGFloat = 8
+    }
+
     init(viewModel: DashboardViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
@@ -35,15 +41,21 @@ struct DashboardView: View {
         case .loaded(let transactions):
             if transactions.isEmpty {
                 ContentUnavailableView("No transactions", systemImage: "tray")
-            } else {
-                List {
-                    Section("\(transactions.count) transactions") {
-                        ForEach(transactions) { transaction in
-                            Text(transaction.merchant)
-                        }
+            } else if let summary = viewModel.summary {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Layout.contentSpacing) {
+                        Text(viewModel.period, format: .dateTime.month(.wide).year())
+                            .font(.subheadline)
+                            .foregroundStyle(Color.orbitTextSecondary)
+
+                        FinancialSummaryCard(income: summary.income,
+                                             expenses: summary.expenses,
+                                             netCashFlow: summary.netCashFlow,
+                                             currency: viewModel.currency)
                     }
+                    .padding(.horizontal, Layout.horizontalPadding)
+                    .padding(.vertical, Layout.verticalPadding)
                 }
-                .scrollContentBackground(.hidden)
             }
 
         case .failed(let message):
@@ -62,4 +74,3 @@ struct DashboardView: View {
     DashboardView(viewModel: DashboardViewModel(repository: MockTransactionRepository()))
         .preferredColorScheme(.dark)
 }
-

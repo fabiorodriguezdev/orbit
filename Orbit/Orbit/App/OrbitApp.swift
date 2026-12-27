@@ -9,9 +9,10 @@ import SwiftUI
 
 @main
 struct OrbitApp: App {
+    private let repository: any TransactionRepository = MockTransactionRepository()
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView(repository: repository)
         }
     }
 }

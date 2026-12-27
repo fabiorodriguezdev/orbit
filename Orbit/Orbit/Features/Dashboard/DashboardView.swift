@@ -8,25 +8,58 @@
 import SwiftUI
 
 struct DashboardView: View {
+    @State private var viewModel: DashboardViewModel
+
+    init(viewModel: DashboardViewModel) {
+        _viewModel = State(initialValue: viewModel)
+    }
+
     var body: some View {
         NavigationStack {
-            ContentUnavailableView {
-                Label {
-                    Text("Overview")
-                } icon: {
-                    Image(systemName: "house")
-                        .foregroundStyle(Color.orbitAccent)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.orbitBackground)
+                .navigationTitle("Overview")
+        }
+        .task {
+            await viewModel.load()
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.state {
+        case .idle, .loading:
+            ProgressView()
+
+        case .loaded(let transactions):
+            if transactions.isEmpty {
+                ContentUnavailableView("No transactions", systemImage: "tray")
+            } else {
+                List {
+                    Section("\(transactions.count) transactions") {
+                        ForEach(transactions) { transaction in
+                            Text(transaction.merchant)
+                        }
+                    }
                 }
-            } description: {
-                Text("Coming Soon")
+                .scrollContentBackground(.hidden)
             }
-            .background(Color.orbitBackground)
-            .navigationTitle("Overview")
+
+        case .failed(let message):
+            ContentUnavailableView {
+                Label(message, systemImage: "exclamationmark.triangle")
+            } actions: {
+                Button("Try again") {
+                    Task { await viewModel.load() }
+                }
+            }
         }
     }
 }
 
 #Preview {
-    DashboardView()
+    DashboardView(viewModel: DashboardViewModel(repository: MockTransactionRepository()))
         .preferredColorScheme(.dark)
 }
+

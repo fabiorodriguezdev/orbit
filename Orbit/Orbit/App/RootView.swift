@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct RootView: View {
+    let repository: any TransactionRepository
+    
     @State private var isShowingSplash = true
     
     var body: some View {
@@ -15,7 +17,7 @@ struct RootView: View {
             if isShowingSplash {
                 SplashView()
             } else {
-                MainTabView()
+                MainTabView(repository: repository)
             }
         }
         .preferredColorScheme(.dark)
@@ -29,10 +31,12 @@ struct RootView: View {
 }
 
 private struct MainTabView: View {
+    let repository: any TransactionRepository
+    
     var body: some View {
         TabView {
             Tab("Overview", systemImage: "house") {
-                DashboardView()
+                DashboardView(viewModel: DashboardViewModel(repository: repository))
             }
             Tab("Transactions", systemImage: "arrow.left.arrow.right") {
                 TransactionsView()
@@ -49,5 +53,5 @@ private struct MainTabView: View {
 }
 
 #Preview {
-    RootView()
+    RootView(repository: MockTransactionRepository())
 }

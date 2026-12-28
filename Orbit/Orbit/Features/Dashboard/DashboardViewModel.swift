@@ -15,6 +15,14 @@ struct FinancialSummary: Equatable, Sendable {
     var netCashFlow: Decimal { income - expenses }
 }
 
+struct CategorySpending: Identifiable, Equatable, Sendable {
+    let category: TransactionCategory
+    let amount: Decimal
+
+    var id: TransactionCategory { category }
+}
+
+
 @MainActor
 @Observable
 final class DashboardViewModel {
@@ -54,6 +62,30 @@ final class DashboardViewModel {
                 case .expense: summary.expenses += transaction.amount
                 }
             }
+    }
+    
+    /// Expenses per category, highest first.
+    var spendingBreakdown: [CategorySpending] {
+        guard case .loaded(let transactions) = state else { return [] }
+
+        let totals = inCurrentMonth(transactions)
+            .filter { $0.kind == .expense }
+            .reduce(into: [TransactionCategory: Decimal]()) { totals, transaction in
+                totals[transaction.category, default: 0] += transaction.amount
+            }
+
+        // Starting from allCases makes ties follow the declaration order
+        return TransactionCategory.allCases.enumerated()
+            .compactMap { index, category in
+                totals[category].map {
+                    (index: index, item: CategorySpending(category: category, amount: $0))
+                }
+            }
+            .sorted {
+                if $0.item.amount == $1.item.amount { return $0.index < $1.index }
+                return $0.item.amount > $1.item.amount
+            }
+            .map(\.item)
     }
 
     var recentTransactions: [Transaction] {

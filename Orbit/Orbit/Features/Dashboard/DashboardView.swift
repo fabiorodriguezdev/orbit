@@ -52,6 +52,9 @@ struct DashboardView: View {
                                                  expenses: summary.expenses,
                                                  netCashFlow: summary.netCashFlow,
                                                  currency: viewModel.currency)
+                            
+                            SpendingBreakdownCard(spending: viewModel.spendingBreakdown,
+                                                  currency: viewModel.currency)
                         }
 
                         RecentTransactionsSection(transactions: viewModel.recentTransactions)

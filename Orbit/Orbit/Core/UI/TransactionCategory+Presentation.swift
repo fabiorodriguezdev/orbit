@@ -35,5 +35,19 @@ extension TransactionCategory {
         case .other: "ellipsis"
         }
     }
+    
+    var color: Color {
+        switch self {
+        case .groceries: .orbitAccent
+        case .foodAndDrink: .orbitDeepIndigo
+        case .transport: .orbitPrimary
+        case .shopping: .orbitIndigo
+        case .bills: .orbitViolet
+        case .entertainment: .orbitOrchid
+        case .subscriptions: .orbitLavender
+        case .salary: .orbitSlate
+        case .other: .orbitSlate
+        }
+    }
 }
 

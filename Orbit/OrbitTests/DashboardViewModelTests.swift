@@ -145,6 +145,65 @@ struct DashboardViewModelTests {
 
         #expect(viewModel.recentTransactions.isEmpty)
     }
+    
+    private func transaction(
+        _ cents: Int,
+        _ category: TransactionCategory,
+        on date: Date,
+        kind: Orbit.Transaction.Kind = .expense,
+        currency: String = "EUR"
+    ) throws -> Orbit.Transaction {
+        try Orbit.Transaction(amount: Decimal(cents) / 100, currency: currency,
+                              merchant: "Test", date: date, category: category,
+                              kind: kind, status: .booked)
+    }
+
+    @Test func spendingIsAggregatedAndSorted() async throws {
+        let today = try date(2026, 12, 15)
+        let transactions = try [
+            transaction(1_000, .groceries, on: today),
+            transaction(2_000, .transport, on: today),
+            transaction(1_500, .groceries, on: today)
+        ]
+        let viewModel = await loadedViewModel(
+            repository: StubTransactionRepository(transactions: transactions), now: today)
+
+        #expect(viewModel.spendingBreakdown == [
+            CategorySpending(category: .groceries, amount: 25),
+            CategorySpending(category: .transport, amount: 20)
+        ])
+    }
+
+    @Test func spendingExcludesIncomeOtherCurrenciesAndMonths() async throws {
+        let today = try date(2026, 12, 15)
+        let transactions = try [
+            transaction(1_000, .salary, on: today, kind: .income),
+            transaction(1_000, .shopping, on: today, currency: "USD"),
+            transaction(1_000, .bills, on: date(2026, 11, 30))
+        ]
+        let viewModel = await loadedViewModel(
+            repository: StubTransactionRepository(transactions: transactions), now: today)
+
+        #expect(viewModel.spendingBreakdown.isEmpty)
+    }
+
+    @Test func emptyDataGivesNoSpending() async throws {
+        let viewModel = await loadedViewModel(
+            repository: StubTransactionRepository(transactions: []),
+            now: try date(2026, 12, 15))
+
+        #expect(viewModel.spendingBreakdown.isEmpty)
+    }
+
+    @Test func spendingMatchesSummaryExpenses() async throws {
+        let today = try date(2026, 12, 15)
+        let viewModel = await loadedViewModel(
+            repository: MockTransactionRepository(referenceDate: today), now: today)
+
+        let total = viewModel.spendingBreakdown.reduce(Decimal.zero) { $0 + $1.amount }
+        #expect(total == viewModel.summary?.expenses)
+        #expect(viewModel.spendingBreakdown.first?.category == .transport)
+    }
 }
 
 

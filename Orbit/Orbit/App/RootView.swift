@@ -39,7 +39,7 @@ private struct MainTabView: View {
                 DashboardView(viewModel: DashboardViewModel(repository: repository))
             }
             Tab("Transactions", systemImage: "arrow.left.arrow.right") {
-                TransactionsView()
+                TransactionsView(viewModel: TransactionsViewModel(repository: repository))
             }
             Tab("Insights", systemImage: "chart.pie") {
                 InsightsView()

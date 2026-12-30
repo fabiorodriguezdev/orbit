@@ -12,6 +12,8 @@ struct TransactionsView: View {
 
     private enum Layout {
         static let rowSpacing: CGFloat = 20
+        static let sectionSpacing: CGFloat = 24
+        static let headerSpacing: CGFloat = 12
         static let horizontalPadding: CGFloat = 20
         static let verticalPadding: CGFloat = 8
     }
@@ -38,21 +40,13 @@ struct TransactionsView: View {
         case .idle, .loading:
             ProgressView()
 
-        case .loaded(let transactions):
-            if transactions.isEmpty {
+        case .loaded(let sections):
+            if sections.isEmpty {
                 ContentUnavailableView("No transactions", systemImage: "tray")
             } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: Layout.rowSpacing) {
-                        ForEach(transactions) { transaction in
-                            TransactionRow(transaction: transaction)
-                        }
-                    }
-                    .padding(.horizontal, Layout.horizontalPadding)
-                    .padding(.vertical, Layout.verticalPadding)
-                }
+                transactionList(sections)
             }
-
+            
         case .failed(let message):
             ContentUnavailableView {
                 Label(message, systemImage: "exclamationmark.triangle")
@@ -62,6 +56,43 @@ struct TransactionsView: View {
                 }
             }
         }
+    }
+    
+    private func transactionList(_ sections: [TransactionSection]) -> some View {
+        ScrollView {
+            // Spacing is set per item, so headers and rows stay lazy
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(sections) { section in
+                    Section {
+                        ForEach(section.transactions) { transaction in
+                            TransactionRow(transaction: transaction)
+                                .padding(.bottom,
+                                         transaction.id == section.transactions.last?.id
+                                         ? 0 : Layout.rowSpacing)
+                        }
+                    } header: {
+                        header(for: section.date)
+                            .padding(.top,
+                                     section.id == sections.first?.id
+                                     ? 0 : Layout.sectionSpacing)
+                            .padding(.bottom, Layout.headerSpacing)
+                    }
+                }
+            }
+            .padding(.horizontal, Layout.horizontalPadding)
+            .padding(.vertical, Layout.verticalPadding)
+        }
+    }
+
+    private func header(for date: Date) -> some View {
+        // Same calendar and time zone as the grouping
+        Text(date, format: Date.FormatStyle(date: .long,
+                                            time: .omitted,
+                                            calendar: viewModel.calendar,
+                                            timeZone: viewModel.calendar.timeZone))
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Color.orbitTextSecondary)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

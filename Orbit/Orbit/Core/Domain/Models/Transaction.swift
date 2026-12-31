@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Transaction: Identifiable, Hashable, Sendable {
+nonisolated struct Transaction: Identifiable, Hashable, Sendable {
     let id: UUID
     ///Always greater than zero. 'kind' handles direction
     let amount: Decimal
@@ -35,15 +35,15 @@ struct Transaction: Identifiable, Hashable, Sendable {
 }
 
 extension Transaction {
-    enum Kind: Hashable, Sendable {
+    nonisolated enum Kind: Hashable, Sendable {
         case income, expense
     }
     
-    enum Status: Hashable, Sendable {
+    nonisolated enum Status: Hashable, Sendable {
         case pending, booked
     }
     
-    enum ValidationError: Error {
+    nonisolated enum ValidationError: Error {
         case nonPositiveAmount
     }
 }

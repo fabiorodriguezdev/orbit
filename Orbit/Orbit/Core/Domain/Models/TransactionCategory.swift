@@ -5,7 +5,7 @@
 //  Created by Fabio on 26/12/2026.
 //
 
-enum TransactionCategory: CaseIterable, Hashable, Sendable {
+nonisolated enum TransactionCategory: CaseIterable, Hashable, Sendable {
     case groceries
     case foodAndDrink
     case transport

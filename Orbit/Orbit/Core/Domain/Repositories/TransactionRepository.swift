@@ -5,6 +5,6 @@
 //  Created by Fabio on 26/12/2026.
 //
 
-protocol TransactionRepository: Sendable {
+nonisolated protocol TransactionRepository: Sendable {
     func fetchTransactions() async throws -> [Transaction]
 }

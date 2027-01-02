@@ -8,7 +8,7 @@
 import Foundation
 import Observation
 
-struct TransactionSection: Identifiable, Equatable, Sendable {
+nonisolated struct TransactionSection: Identifiable, Equatable, Sendable {
     /// Start of the calendar day.
     let date: Date
     let transactions: [Transaction]
@@ -27,12 +27,43 @@ final class TransactionsViewModel {
     }
 
     private(set) var state: State = .idle
+    var searchText = ""
+    /// The last finished search and the query that produced it.
+    private var searchResult: (query: String, sections: [TransactionSection])?
     let calendar: Calendar
     private let repository: any TransactionRepository
 
     init(repository: any TransactionRepository, calendar: Calendar = .current) {
         self.repository = repository
         self.calendar = calendar
+    }
+
+    var normalizedQuery: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// `nil` while there is nothing valid to show for the current query.
+    var visibleSections: [TransactionSection]? {
+        guard case .loaded(let sections) = state else { return nil }
+
+        let query = normalizedQuery
+        if query.isEmpty { return sections }
+        guard let searchResult, searchResult.query == query else { return nil }
+        return searchResult.sections
+    }
+
+    func search(for query: String) async {
+        guard !query.isEmpty, case .loaded(let sections) = state else { return }
+
+        do {
+            let matches = try await Self.filterSections(sections, matching: query)
+            try Task.checkCancellation()
+            // The user may have typed more while we were filtering
+            guard query == normalizedQuery else { return }
+            searchResult = (query, matches)
+        } catch {
+            // Only cancellation can be thrown, and a newer search replaces this one
+        }
     }
 
     func load() async {
@@ -93,5 +124,29 @@ final class TransactionsViewModel {
         }
         return sections
     }
-}
 
+    /// Filters the prepared sections, so there's no sorting or regrouping.
+    @concurrent
+    private static func filterSections(
+        _ sections: [TransactionSection],
+        matching query: String
+    ) async throws -> [TransactionSection] {
+        var result: [TransactionSection] = []
+
+        for section in sections {
+            var matches: [Transaction] = []
+
+            for transaction in section.transactions {
+                try Task.checkCancellation()
+                if transaction.merchant.localizedStandardContains(query) {
+                    matches.append(transaction)
+                }
+            }
+
+            if !matches.isEmpty {
+                result.append(TransactionSection(date: section.date, transactions: matches))
+            }
+        }
+        return result
+    }
+}

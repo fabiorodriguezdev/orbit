@@ -7,11 +7,13 @@
 
 import Foundation
 
-struct MockTransactionRepository: TransactionRepository {
+nonisolated struct MockTransactionRepository: TransactionRepository {
     private let referenceDate: Date
+    private let calendar: Calendar
     
-    init(referenceDate: Date = .now) {
+    init(referenceDate: Date = .now, calendar: Calendar = .current) {
         self.referenceDate = referenceDate
+        self.calendar = calendar
     }
     
     private func mockID(_ idNumber: UInt8) -> UUID {
@@ -45,11 +47,21 @@ struct MockTransactionRepository: TransactionRepository {
             amount: Decimal(cents) / 100,
             currency: "EUR",
             merchant: merchant,
-            date: referenceDate.addingTimeInterval(TimeInterval(-daysAgo * 86_400)),
+            date: transactionDate(daysAgo: daysAgo),
             category: category,
             kind: kind,
             status: status
             )
+    }
+
+    /// Counts back in calendar days, without leaving the reference month.
+    private func transactionDate(daysAgo: Int) -> Date {
+        let monthStart = calendar.dateInterval(of: .month, for: referenceDate)?.start
+            ?? calendar.startOfDay(for: referenceDate)
+        let date = calendar.date(byAdding: .day, value: -daysAgo, to: referenceDate)
+            ?? referenceDate
+
+        return max(date, monthStart)
     }
 }
     

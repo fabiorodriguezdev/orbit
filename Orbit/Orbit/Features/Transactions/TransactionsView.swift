@@ -10,6 +10,8 @@ import SwiftUI
 struct TransactionsView: View {
     @State private var viewModel: TransactionsViewModel
 
+    private static let searchDebounce = Duration.milliseconds(200)
+
     private enum Layout {
         static let rowSpacing: CGFloat = 20
         static let sectionSpacing: CGFloat = 24
@@ -23,11 +25,16 @@ struct TransactionsView: View {
     }
 
     var body: some View {
+        @Bindable var viewModel = viewModel
+
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.orbitBackground)
                 .navigationTitle("Transactions")
+                .searchable(text: $viewModel.searchText,
+                            placement: .navigationBarDrawer(displayMode: .always),
+                            prompt: "Search merchants")
         }
         .task {
             await viewModel.load()
@@ -40,13 +47,13 @@ struct TransactionsView: View {
         case .idle, .loading:
             ProgressView()
 
-        case .loaded(let sections):
-            if sections.isEmpty {
+        case .loaded(let allSections):
+            if allSections.isEmpty {
                 ContentUnavailableView("No transactions", systemImage: "tray")
             } else {
-                transactionList(sections)
+                history
             }
-            
+
         case .failed(let message):
             ContentUnavailableView {
                 Label(message, systemImage: "exclamationmark.triangle")
@@ -57,7 +64,38 @@ struct TransactionsView: View {
             }
         }
     }
-    
+
+    private var history: some View {
+        // A stable container, so the search task survives content changes
+        ZStack {
+            if let sections = viewModel.visibleSections {
+                if sections.isEmpty {
+                    ContentUnavailableView.search(text: viewModel.normalizedQuery)
+                } else {
+                    transactionList(sections)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task(id: viewModel.normalizedQuery) {
+            await debouncedSearch()
+        }
+    }
+
+    private func debouncedSearch() async {
+        let query = viewModel.normalizedQuery
+        guard !query.isEmpty else { return }
+
+        do {
+            try await Task.sleep(for: Self.searchDebounce)
+        } catch {
+            return // A newer query cancelled this one
+        }
+        await viewModel.search(for: query)
+    }
+
     private func transactionList(_ sections: [TransactionSection]) -> some View {
         ScrollView {
             // Spacing is set per item, so headers and rows stay lazy
@@ -82,6 +120,7 @@ struct TransactionsView: View {
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.vertical, Layout.verticalPadding)
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func header(for date: Date) -> some View {
